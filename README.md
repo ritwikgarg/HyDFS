@@ -1,13 +1,13 @@
-# RainStorm - Group 33
+# HyDFS
 
 ## Overview
-RainStorm is a hybrid distributed file system (HyDFS) and key-value store inspired by ideas from Cassandra (consistent-hash ring + replication) and HDFS (chunked storage with manifests). The implementation is in Go and is intended to run across multiple VMs. The project combines two coordinated subsystems:
+HyDFS is a hybrid distributed file system inspired by ideas from Cassandra (consistent-hash ring + replication) and HDFS (chunked storage with manifests). The implementation is in Go and is intended to run across multiple VMs. The project combines two coordinated subsystems:
 
 - A membership and failure-detection subsystem that provides dynamic group membership, protocol switching, and an HTTP admin interface.
 - A HyDFS storage and routing subsystem that stores logical files as manifests + chunked data, uses a consistent-hash ring for replica placement, and performs re-replication and GC when the ring changes.
 
 Key implementation points:
-- Membership daemon (`src/membership/daemon`) supports two protocols: gossip and ping/ack. The active protocol is configurable at runtime and piggybacks cluster config updates on protocol messages.
+- Membership daemon (`src/membership/memberd`) supports two protocols: gossip and ping/ack. The active protocol is configurable at runtime and piggybacks cluster config updates on protocol messages.
 - Failure detection is handled via a `suspicion.Manager` that can be enabled/disabled and tuned (TSuspect/TFail/TCleanup). The Ping/Ack loop uses an inflight tracker to observe ping timeouts.
 - An introducer TCP server assists new nodes to join the cluster; nodes can also be configured as introducers.
 - The membership store maintains member entries, incarnation numbers, and state transitions and exposes a simple HTTP API for inspection and admin operations.
@@ -70,52 +70,51 @@ src/                         # Source code (Go)
     utils/
       ascii_ring.go          # ASCII helpers for pretty-printing ring/token maps
       ids.go                 # ID/token utilities and hashing helpers
-    main/
-      main.go                # Local hydfs/membership binary (convenience runner)
-    membership/
-      daemon/
-        config_diff.go       # Utilities to compute and log config diffs
-        daemon.go            # Membership daemon: starts gossip/pingack loops, introducer, HTTP admin
-      node/
-        nodeid.go            # NodeID, endpoint and timestamp helpers
-      protocol/
-        common/
-          inflight.go        # Inflight tracker used by ping/ack for nonce/timeouts
-          peers.go           # Peer selection helpers used by both gossip and ping/ack
-        gossip/     
-          loop.go            # Gossip protocol loop: periodic gossip + recv and merge
-        pingack/     
-          loop.go            # Ping/Ack protocol loop: periodic ping, ACK handling, inflight tracking
-      store/     
-        membership.go        # Membership store: entries, incarnation, merge rules and snapshot
-        subscriber.go        # Subscriber interface for components that react to membership changes
-      suspicion/     
-        manager.go           # Suspicion manager: scanner that marks suspect/fail and issues GC/cleanup
-      transport/     
-        udp.go               # UDP wrapper used by both protocols (Read/Write helpers)
-      utils/     
-        colors.go            # Terminal color constants used in logging
-      wire/     
-        codec.go             # Wire encoding/decoding of membership messages (ping/ack/gossip)
+  main/
+    main.go                  # Entrypoint: runs the HyDFS and membership daemons
+  membership/
+    memberd/
+      config_diff.go       # Utilities to compute and log config diffs
+      membership_daemon.go # Membership daemon: starts gossip/pingack loops, introducer, HTTP admin
+    node/
+      nodeid.go            # NodeID, endpoint and timestamp helpers
+    protocol/
+      common/
+        inflight.go        # Inflight tracker used by ping/ack for nonce/timeouts
+        peers.go           # Peer selection helpers used by both gossip and ping/ack
+      gossip/
+        loop.go            # Gossip protocol loop: periodic gossip + recv and merge
+      pingack/
+        loop.go            # Ping/Ack protocol loop: periodic ping, ACK handling, inflight tracking
+    store/
+      membership.go        # Membership store: entries, incarnation, merge rules and snapshot
+      subscriber.go        # Subscriber interface for components that react to membership changes
+    suspicion/
+      manager.go           # Suspicion manager: scanner that marks suspect/fail and issues GC/cleanup
+    transport/
+      udp.go               # UDP wrapper used by both protocols (Read/Write helpers)
+    wire/
+      codec.go             # Wire encoding/decoding of membership messages (ping/ack/gossip)
   utils/
+    colors.go                # Terminal color constants used in logging
     utils.go                 # Generic helpers (DNS resolution, string utilities)
 ```
 
 
 ## Getting Started
 
-To get started with rainstorm-g33, follow these steps:
+To get started with HyDFS, follow these steps:
 
 ### Clone the Repository
 ```
-git clone <your-repo-url>
-cd rainstorm-g33
+git clone https://github.com/ritwikgarg/HyDFS.git
+cd HyDFS
 ```
 
 ### Installation & Setup
 
 #### Prerequisites
-- Go 1.18+
+- Go 1.24+
 - Bash (for setup scripts)
 - Access to multiple VMs or containers (recommended for distributed testing)
 
@@ -155,29 +154,29 @@ bash vm_setup.bash start   # Start servers on all VMs
 If the automation scripts were run, the hydfs daemon will already be running on each VM. You can attach to the session (if using tmux):
 
 ```
-sudo tmux -S /tmp/tmux-cs-425-mp4.sock attach-session -t cs-425-shared-mp4
+sudo tmux -S /tmp/tmux-cs-425-mp3.sock attach-session -t cs-425-shared-mp3
 ```
 
 Or run directly:
 
 ```
 --> if introducer:
-    sudo tmux -S /tmp/tmux-cs-425-mp4.sock new-session -d -s cs-425-shared-mp4 "cd /home/mp4/rainstorm-g33/src/main && go run main.go -is-introducer"
+    sudo tmux -S /tmp/tmux-cs-425-mp3.sock new-session -d -s cs-425-shared-mp3 "cd /home/mp3/hydfs-g33/src/main && go run main.go -is-introducer"
 --> else:
-    sudo tmux -S /tmp/tmux-cs-425-mp4.sock new-session -d -s cs-425-shared-mp4 "cd /home/mp4/rainstorm-g33/src/main && go run main.go -introducer=fa25-cs425-3301.cs.illinois.edu:6000"
+    sudo tmux -S /tmp/tmux-cs-425-mp3.sock new-session -d -s cs-425-shared-mp3 "cd /home/mp3/hydfs-g33/src/main && go run main.go -introducer=fa25-cs425-3301.cs.illinois.edu:6000"
 ```
 
 ### 3. Hydfs CTL Daemon
 To interact with the hydfs daemon, you can use the hydfsctl daemon located in `src/ctl/hydfsctl_daemon.go`. This tool allows you to send commands and queries to the running hydfs daemon.
 
 ```
-sudo tmux -S /tmp/tmux-cs-425-mp4-ctl.sock attach-session -t cs-425-shared-mp4-ctl
+sudo tmux -S /tmp/tmux-cs-425-mp3-ctl.sock attach-session -t cs-425-shared-mp3-ctl
 ```
 
 Or run directly:
 
 ```
-sudo tmux -S /tmp/tmux-cs-425-mp4-ctl.sock new-session -d -s cs-425-shared-mp4-ctl "cd /home/mp4/rainstorm-g33/src/ctl && go run hydfsctl_daemon.go -is-ctl-client"
+sudo tmux -S /tmp/tmux-cs-425-mp3-ctl.sock new-session -d -s cs-425-shared-mp3-ctl "cd /home/mp3/hydfs-g33/src/ctl && go run hydfsctl_daemon.go -is-ctl-client"
 ```
 
 ### 4. Hydfs Daemon Features

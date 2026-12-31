@@ -2,8 +2,8 @@ package storage
 
 import (
 	"fmt"
-	"rainstorm-g33/hydfs/ring"
-	ids "rainstorm-g33/hydfs/utils"
+	"hydfs-g33/hydfs/ring"
+	ids "hydfs-g33/hydfs/utils"
 	"io"
 	"os"
 	"path/filepath"

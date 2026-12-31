@@ -3,7 +3,7 @@ package utils
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	nodeid "rainstorm-g33/membership/node"
+	nodeid "hydfs-g33/membership/node"
 	"time"
 )
 

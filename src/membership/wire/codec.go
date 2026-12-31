@@ -2,8 +2,8 @@ package wire
 
 import (
 	"encoding/json"
-	"rainstorm-g33/config"
-	"rainstorm-g33/membership/store"
+	"hydfs-g33/config"
+	"hydfs-g33/membership/store"
 )
 
 type MsgType uint8

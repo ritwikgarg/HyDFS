@@ -3,12 +3,12 @@ package ring
 import (
 	"context"
 	"fmt"
+	ascii_ring "hydfs-g33/hydfs/utils"
+	ids "hydfs-g33/hydfs/utils"
+	nodeid "hydfs-g33/membership/node"
+	store "hydfs-g33/membership/store"
+	generic_utils "hydfs-g33/utils"
 	"log"
-	ascii_ring "rainstorm-g33/hydfs/utils"
-	ids "rainstorm-g33/hydfs/utils"
-	nodeid "rainstorm-g33/membership/node"
-	store "rainstorm-g33/membership/store"
-	generic_utils "rainstorm-g33/utils"
 	"sync"
 )
 

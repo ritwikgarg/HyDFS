@@ -3,8 +3,8 @@ package routing
 
 import (
 	"fmt"
-	"rainstorm-g33/hydfs/ring"
-	ids "rainstorm-g33/hydfs/utils"
+	"hydfs-g33/hydfs/ring"
+	ids "hydfs-g33/hydfs/utils"
 )
 
 type Router struct{ manager *ring.Manager }

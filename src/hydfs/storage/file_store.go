@@ -2,12 +2,12 @@ package storage
 
 import (
 	"fmt"
+	ids "hydfs-g33/hydfs/utils"
+	nodeid "hydfs-g33/membership/node"
 	"io"
 	"log"
 	"os"
 	"path/filepath"
-	ids "rainstorm-g33/hydfs/utils"
-	nodeid "rainstorm-g33/membership/node"
 	"strconv"
 	"sync"
 	"time"
@@ -65,11 +65,11 @@ func (fs *FileStore) Create(fileName string, r io.Reader, clientID string, clien
 	// checks if file already exists, if so, no-op
 	ok, err := fs.Paths.FileDirsExist(fileToken)
 	if err == nil {
-		fmt.Errorf("file already exists: %s", fileTokenStr)
+		log.Printf("file already exists: %s", fileTokenStr)
 		return nil, os.ErrExist
 	}
 	if ok {
-		fmt.Errorf("file already exists: %s", fileTokenStr)
+		log.Printf("file already exists: %s", fileTokenStr)
 		return nil, os.ErrExist
 	}
 
